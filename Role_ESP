@@ -1,0 +1,94 @@
+local Players = game:GetService("Players")
+
+local roleColors = {
+    Mafia = Color3.new(1,0,0),
+    Detective = Color3.new(0,0,1),
+    Doctor = Color3.new(1,0.4,0.7),
+    Sheriff = Color3.new(0,1,0),
+    Civilian = Color3.new(0,1,0),
+}
+
+local minX, maxX = -16.303590774536133, 18.017892837524414
+local minZ, maxZ = -22.12308120727539, 17.965288162231445
+
+local function inZone(char)
+    local hrp = char:FindFirstChild("HumanoidRootPart")
+    if not hrp then return false end
+    local pos = hrp.Position
+    return pos.X >= minX and pos.X <= maxX and pos.Z >= minZ and pos.Z <= maxZ
+end
+
+local function clearMarks(pl)
+    if pl.Character then
+        local h = pl.Character:FindFirstChild("RoleHighlight")
+        if h then h:Destroy() end
+        local head = pl.Character:FindFirstChild("Head")
+        if head then
+            local b = head:FindFirstChild("RoleBillboard")
+            if b then b:Destroy() end
+        end
+    end
+end
+
+local function applyHighlight(pl, role)
+    if not pl.Character then return end
+    local hum = pl.Character:FindFirstChildOfClass("Humanoid")
+    local head = pl.Character:FindFirstChild("Head")
+    if not hum or not head then return end
+    if hum.Health <= 0 or not inZone(pl.Character) then
+        clearMarks(pl)
+        return
+    end
+    clearMarks(pl)
+    local h = Instance.new("Highlight")
+    h.Name = "RoleHighlight"
+    h.Parent = pl.Character
+    h.FillColor = roleColors[role] or Color3.new(1,1,1)
+    h.OutlineColor = Color3.new(0,0,0)
+    h.FillTransparency = 0.7
+    h.OutlineTransparency = 0.3
+    local bb = Instance.new("BillboardGui")
+    bb.Name = "RoleBillboard"
+    bb.Parent = head
+    bb.Adornee = head
+    bb.Size = UDim2.new(0,120,0,25)
+    bb.StudsOffset = Vector3.new(0,3,0)
+    bb.AlwaysOnTop = true
+    local roleLabel = Instance.new("TextLabel")
+    roleLabel.Size = UDim2.new(1,0,1,0)
+    roleLabel.BackgroundTransparency = 1
+    roleLabel.TextScaled = false
+    roleLabel.TextSize = 14
+    roleLabel.TextColor3 = roleColors[role] or Color3.new(1,1,1)
+    roleLabel.Font = Enum.Font.SourceSansBold
+    roleLabel.Text = role
+    roleLabel.Parent = bb
+end
+
+local function setup(pl)
+    pl.CharacterAdded:Connect(function()
+        task.wait(1)
+        local role = pl:FindFirstChild("RoleName")
+        if role and role:IsA("StringValue") then
+            applyHighlight(pl, role.Value)
+        elseif pl:GetAttribute("Role") then
+            applyHighlight(pl, pl:GetAttribute("Role"))
+        end
+    end)
+    pl:GetAttributeChangedSignal("Role"):Connect(function()
+        local r = pl:GetAttribute("Role")
+        if r and r ~= "" then
+            applyHighlight(pl, r)
+        else
+            clearMarks(pl)
+        end
+    end)
+end
+
+for _, pl in ipairs(Players:GetPlayers()) do
+    if pl ~= Players.LocalPlayer then
+        setup(pl)
+    end
+end
+
+Players.PlayerAdded:Connect(setup)
