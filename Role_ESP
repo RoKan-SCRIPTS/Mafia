@@ -1,3 +1,6 @@
+print("Mafia - Role Esp, Successfully executed")
+print("Mafia - Role Esp, made by @Roblox_ScriptHunters")
+
 local Players = game:GetService("Players")
 
 local roleColors = {
